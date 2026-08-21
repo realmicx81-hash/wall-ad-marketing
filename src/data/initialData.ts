@@ -19,6 +19,10 @@ export const INITIAL_FRAUD_SETTINGS: FraudSettings = {
   app_tagline: 'ওয়াচ অ্যাড & আর্ন প্ল্যাটফর্ম',
   app_logo_url: '',
   app_badge_text: 'PRO BD',
+  apk_download_url: '',
+  apk_version: 'v2.4.0 Pro',
+  apk_size_mb: '4.8 MB',
+  show_download_banner: true,
 };
 
 export const INITIAL_USERS: User[] = [

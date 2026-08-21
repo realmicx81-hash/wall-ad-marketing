@@ -39,6 +39,7 @@ import {
   Palette,
   RefreshCw,
   Trash2,
+  Download,
 } from 'lucide-react';
 
 const AVATAR_PRESETS = [
@@ -103,6 +104,12 @@ export const AdminPanel: React.FC = () => {
   const [brandAppLogoUrl, setBrandAppLogoUrl] = useState<string>(fraudSettings.app_logo_url || '');
   const [brandAppBadge, setBrandAppBadge] = useState<string>(fraudSettings.app_badge_text || 'PRO BD');
   const [logoUploadLoading, setLogoUploadLoading] = useState<boolean>(false);
+
+  // APK & App Download Settings State
+  const [apkDownloadUrl, setApkDownloadUrl] = useState<string>(fraudSettings.apk_download_url || '');
+  const [apkVersion, setApkVersion] = useState<string>(fraudSettings.apk_version || 'v2.4.0 Pro');
+  const [apkSizeMb, setApkSizeMb] = useState<string>(fraudSettings.apk_size_mb || '4.8 MB');
+  const [showDownloadBanner, setShowDownloadBanner] = useState<boolean>(fraudSettings.show_download_banner !== false);
 
   // Ad Search & Edit Video Link State
   const [adSearch, setAdSearch] = useState('');
@@ -1566,6 +1573,81 @@ export const AdminPanel: React.FC = () => {
               </div>
             </div>
 
+            {/* APK & APP DOWNLOAD SETTINGS */}
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{language === 'bn' ? '৩. মোবাইল অ্যাপস ডাউনলোড ও APK সেটিংস' : '3. Mobile App Download & APK Settings'}</span>
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    {language === 'bn'
+                      ? 'ইউজারদের জন্য সরাসরি অ্যাপ ডাউনলোড বা গুগল ড্রাইভ/মিডিয়াফায়ার APK লিংক ও ডাউনলোড ব্যানার কনফিগার করুন।'
+                      : 'Configure APK download link, file version, size and in-app banner for all users.'}
+                  </p>
+                </div>
+
+                {/* Banner Toggle Switch */}
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <span className="text-xs font-bold text-slate-700">
+                    {language === 'bn' ? 'ডাউনলোড ব্যানার দেখান' : 'Show Download Banner'}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showDownloadBanner}
+                    onChange={(e) => setShowDownloadBanner(e.target.checked)}
+                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    {language === 'bn' ? 'কাস্টম APK ডাউনলোড লিংক (ঐচ্ছিক)' : 'Direct APK Download Link (Optional)'}
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="e.g. https://drive.google.com/... or https://mediafire.com/.../app.apk"
+                    value={apkDownloadUrl}
+                    onChange={(e) => setApkDownloadUrl(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    {language === 'bn'
+                      ? 'খালি রাখলে ইউজাররা সরাসরি ১-ক্লিকে PWA ওয়েব অ্যাপ হিসেবে ফোনে ইনস্টল করতে পারবে।'
+                      : 'Leave blank to use 1-click PWA installer on mobile.'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {language === 'bn' ? 'ভার্সন (Version)' : 'Version'}
+                    </label>
+                    <input
+                      type="text"
+                      value={apkVersion}
+                      onChange={(e) => setApkVersion(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {language === 'bn' ? 'সাইজ (Size)' : 'Size'}
+                    </label>
+                    <input
+                      type="text"
+                      value={apkSizeMb}
+                      onChange={(e) => setApkSizeMb(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* SAVE BUTTON */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
               <button
@@ -1576,18 +1658,22 @@ export const AdminPanel: React.FC = () => {
                     app_tagline: brandAppTagline.trim(),
                     app_logo_url: brandAppLogoUrl.trim(),
                     app_badge_text: brandAppBadge.trim() || 'PRO BD',
+                    apk_download_url: apkDownloadUrl.trim(),
+                    apk_version: apkVersion.trim() || 'v2.4.0 Pro',
+                    apk_size_mb: apkSizeMb.trim() || '4.8 MB',
+                    show_download_banner: showDownloadBanner,
                   });
                   showToast(
                     language === 'bn'
-                      ? 'অ্যাপের লোগো ও ব্র্যান্ডিং সফলভাবে সেভ হয়েছে!'
-                      : 'App logo & branding saved successfully!',
+                      ? 'অ্যাপের লোগো, ব্র্যান্ডিং ও APK সেটিংস সফলভাবে সেভ হয়েছে!'
+                      : 'App logo, branding & APK settings saved successfully!',
                     'success'
                   );
                 }}
                 className="px-6 py-3 bg-gradient-to-r from-teal-700 to-slate-900 hover:from-teal-600 hover:to-slate-800 text-white font-bold rounded-xl text-xs shadow-md transition-all active:scale-95 flex items-center gap-2"
               >
                 <Check className="w-4 h-4 text-emerald-300" />
-                <span>{language === 'bn' ? 'অ্যাপ লোগো ও ব্র্যান্ডিং সংরক্ষণ করুন' : 'Save App Picture & Branding'}</span>
+                <span>{language === 'bn' ? 'সকল ব্র্যান্ডিং ও APK সেটিংস সংরক্ষণ করুন' : 'Save All Branding & APK Settings'}</span>
               </button>
             </div>
           </div>

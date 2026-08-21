@@ -29,9 +29,12 @@ import {
   Image,
   Check,
   Trash2,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { WatchAdPlayer } from './WatchAdPlayer';
 import { DailyRewardCard } from './DailyRewardCard';
+import { DownloadAppModal } from './DownloadAppModal';
 
 const USER_AVATAR_PRESETS = [
   { label: 'Smart Boy', url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80' },
@@ -64,6 +67,9 @@ export const UserDashboard: React.FC = () => {
   const [showProfilePicModal, setShowProfilePicModal] = useState<boolean>(false);
   const [tempAvatarUrl, setTempAvatarUrl] = useState<string>(currentUser?.avatar || '');
   const [avatarUploading, setAvatarUploading] = useState<boolean>(false);
+
+  // App Download Modal State
+  const [showDownloadAppModal, setShowDownloadAppModal] = useState<boolean>(false);
 
   // Promote Video Modal State
   const [showPromoteModal, setShowPromoteModal] = useState<boolean>(false);
@@ -306,6 +312,46 @@ export const UserDashboard: React.FC = () => {
 
       {/* DAILY LOGIN BONUS SECTION */}
       <DailyRewardCard />
+
+      {/* APP DOWNLOAD / INSTALL CALLOUT BANNER */}
+      {fraudSettings.show_download_banner !== false && (
+        <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-950 p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-emerald-400/25">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0 mt-0.5">
+              <Smartphone className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400 text-slate-950 uppercase tracking-wider">
+                  {language === 'bn' ? 'অফিসিয়াল অ্যাপ' : 'Official App'}
+                </span>
+                <span className="text-xs text-emerald-200 font-mono">
+                  {fraudSettings.apk_version || 'v2.4.0 Pro'} • {fraudSettings.apk_size_mb || '4.8 MB'}
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                {language === 'bn'
+                  ? 'মোবাইলে দ্রুত অ্যাপস ডাউনলোড করুন ও সহজে ইনকাম করুন!'
+                  : 'Download & Install Mobile App for 3x Faster Earning!'}
+              </h3>
+              <p className="text-xs text-emerald-100/80 leading-relaxed">
+                {language === 'bn'
+                  ? '১-ক্লিকে সরাসরি ফোনে অ্যাপ ইনস্টল করুন বা সরাসরি APK ফাইল ডাউনলোড করার অপশন।'
+                  : '1-Click add to home screen or download direct Android APK package.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="dash-download-app-banner-btn"
+            onClick={() => setShowDownloadAppModal(true)}
+            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-extrabold rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 shrink-0 transition-all active:scale-95"
+          >
+            <Download className="w-4 h-4 text-slate-950" />
+            <span>{language === 'bn' ? 'অ্যাপস ডাউনলোড করুন (APK)' : 'Download Mobile App (APK)'}</span>
+          </button>
+        </div>
+      )}
 
       {/* USER PROMOTION CALLOUT BANNER */}
       <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-teal-500/20">
@@ -1036,6 +1082,12 @@ export const UserDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* App Download Modal */}
+      <DownloadAppModal
+        isOpen={showDownloadAppModal}
+        onClose={() => setShowDownloadAppModal(false)}
+      />
     </div>
   );
 };

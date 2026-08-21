@@ -151,6 +151,10 @@ export interface FraudSettings {
   app_tagline?: string;
   app_logo_url?: string;
   app_badge_text?: string;
+  apk_download_url?: string;
+  apk_version?: string;
+  apk_size_mb?: string;
+  show_download_banner?: boolean;
 }
 
 export type ActiveTab = 'home' | 'ads' | 'wallet' | 'referrals' | 'advertiser' | 'admin' | 'profile';

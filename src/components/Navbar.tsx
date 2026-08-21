@@ -12,9 +12,12 @@ import {
   Sparkles,
   ChevronDown,
   LogOut,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { soundEffects } from '../services/soundEffects';
 import { UserRole } from '../types';
+import { DownloadAppModal } from './DownloadAppModal';
 
 import appLogo from '../assets/logo.jpg';
 
@@ -34,6 +37,7 @@ export const Navbar: React.FC = () => {
   } = useApp();
 
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [soundOn, setSoundOn] = useState(soundEffects.isEnabled());
 
   const toggleSound = () => {
@@ -107,16 +111,32 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Action Controls & User Switcher */}
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          {/* Download App Button */}
+          <button
+            id="header-download-app-btn"
+            onClick={() => setShowDownloadModal(true)}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl text-xs font-bold shadow-xs hover:shadow-md transition-all active:scale-95 animate-pulse hover:animate-none"
+            title={language === 'bn' ? 'অ্যাপস ডাউনলোড / ইনস্টল করুন' : 'Download / Install App'}
+          >
+            <Download className="w-3.5 h-3.5 text-amber-300" />
+            <span className="hidden xs:inline">
+              {language === 'bn' ? 'অ্যাপ ডাউনলোড' : 'Download App'}
+            </span>
+            <span className="xs:hidden">
+              {language === 'bn' ? 'ডাউনলোড' : 'App'}
+            </span>
+          </button>
+
           {/* Quick Balance Display */}
           {currentUser && (
             <button
               id="header-balance-chip"
               onClick={() => setActiveTab('wallet')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-emerald-800 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-emerald-800 transition-colors"
               title="Click to view wallet"
             >
-              <Wallet className="w-4 h-4 text-emerald-600" />
+              <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
               <span className="text-xs sm:text-sm font-bold tracking-tight">
                 ৳{currentUser.balance.toFixed(2)}
               </span>
@@ -127,7 +147,7 @@ export const Navbar: React.FC = () => {
           <button
             id="header-sound-btn"
             onClick={toggleSound}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
+            className="p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             title={soundOn ? 'Sound On' : 'Sound Muted'}
           >
             {soundOn ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
@@ -137,7 +157,7 @@ export const Navbar: React.FC = () => {
           <button
             id="header-lang-btn"
             onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
-            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors"
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors"
             title="Toggle Language / ভাষা পরিবর্তন"
           >
             <Globe className="w-3.5 h-3.5 text-teal-600" />
@@ -177,6 +197,32 @@ export const Navbar: React.FC = () => {
                     {currentUser && getRoleBadge(currentUser.role)}
                   </div>
                   <div className="text-xs text-slate-500 font-mono mt-0.5">{currentUser?.phone}</div>
+                </div>
+
+                {/* Direct Download App in Menu */}
+                <div className="mb-3">
+                  <button
+                    onClick={() => {
+                      setShowDownloadModal(true);
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full flex items-center justify-between p-2.5 bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 border border-emerald-200 rounded-xl text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 bg-emerald-600 text-white rounded-lg">
+                        <Smartphone className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-emerald-950">
+                          {language === 'bn' ? 'অ্যাপস ডাউনলোড করুন' : 'Download Official App'}
+                        </div>
+                        <div className="text-[10px] text-emerald-700">
+                          {language === 'bn' ? 'APK ও PWA ইনস্টলেশন' : 'APK & Mobile Installation'}
+                        </div>
+                      </div>
+                    </div>
+                    <Download className="w-4 h-4 text-emerald-600" />
+                  </button>
                 </div>
 
                 {/* Quick Role Switcher for seamless demonstration */}
@@ -266,6 +312,12 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Download App Modal */}
+      <DownloadAppModal
+        isOpen={showDownloadModal}
+        onClose={() => setShowDownloadModal(false)}
+      />
     </header>
   );
 };
