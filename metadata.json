@@ -1,0 +1,6 @@
+{
+  "name": "Wall Ad Marketing",
+  "description": "Rewarded video ad watching platform with video link editing, user video promotion using demo amounts, wallet transactions with bKash/Nagad/Rocket, advertiser campaign manager, fraud protection, and admin moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
