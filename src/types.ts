@@ -42,7 +42,7 @@ export interface Advertisement {
   completed_views: number;
   max_views: number;
   duration_seconds: number;
-  category: 'YouTube' | 'Facebook' | 'TikTok' | 'Instagram';
+  category: 'YouTube' | 'Facebook' | 'TikTok' | 'Instagram' | 'LinkedIn';
   status: AdStatus;
   target_audience?: string;
   cta_url?: string;

@@ -71,9 +71,16 @@ export const AuthModal: React.FC = () => {
       showToast(language === 'bn' ? 'ভুল ওটিপি কোড! আবার চেষ্টা করুন।' : 'Invalid OTP code!', 'error');
       return;
     }
-    const res = register(name, phone, password, referralCode);
+    const cleanName = name.trim();
+    const cleanPhone = phone.trim();
+    const res = register(cleanName, cleanPhone, password, referralCode);
     if (res.success) {
       setShowOtpScreen(false);
+      setName('');
+      setPhone('');
+      setPassword('');
+      setReferralCode('');
+      setEnteredOtp('');
     }
   };
 

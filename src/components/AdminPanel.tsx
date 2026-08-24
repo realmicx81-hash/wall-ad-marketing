@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { User, Advertisement, Deposit, Withdrawal, UserStatus, FraudSettings } from '../types';
 import { parseVideoUrl, SAMPLE_PROMO_VIDEOS } from '../utils/videoUtils';
 import appLogo from '../assets/logo.jpg';
+import { CategoryLogo } from './CategoryBrand';
+import { PaymentGatewayLogo } from './PaymentGatewayLogo';
 import {
   ShieldCheck,
   Users,
@@ -24,6 +26,8 @@ import {
   Sliders,
   DollarSign,
   Smartphone,
+  CreditCard,
+  CheckCheck,
   Layers,
   Link as LinkIcon,
   Edit2,
@@ -40,6 +44,8 @@ import {
   RefreshCw,
   Trash2,
   Download,
+  RotateCcw,
+  ShieldAlert,
 } from 'lucide-react';
 
 const AVATAR_PRESETS = [
@@ -63,6 +69,7 @@ const APP_LOGO_PRESETS = [
 
 export const AdminPanel: React.FC = () => {
   const {
+    currentUser,
     users,
     ads,
     deposits,
@@ -81,10 +88,16 @@ export const AdminPanel: React.FC = () => {
     approveWithdrawal,
     rejectWithdrawal,
     updateFraudSettings,
+    resetAllData,
+    deleteUser,
     showToast,
   } = useApp();
 
-  const [adminTab, setAdminTab] = useState<'overview' | 'users' | 'ads' | 'deposits' | 'withdrawals' | 'security' | 'branding'>('overview');
+  const [adminTab, setAdminTab] = useState<'overview' | 'users' | 'ads' | 'deposits' | 'withdrawals' | 'gateways' | 'security' | 'branding'>('overview');
+  const [showResetConfirmModal, setShowResetConfirmModal] = useState<boolean>(false);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [gatewayPreviewTab, setGatewayPreviewTab] = useState<'bkash' | 'nagad' | 'rocket'>('bkash');
+  const [gatewayCopiedTest, setGatewayCopiedTest] = useState<string | null>(null);
 
   // User search & balance modal
   const [userSearch, setUserSearch] = useState('');
@@ -151,6 +164,14 @@ export const AdminPanel: React.FC = () => {
   const [nagadNumber, setNagadNumber] = useState(fraudSettings.admin_deposit_numbers?.nagad || '');
   const [rocketNumber, setRocketNumber] = useState(fraudSettings.admin_deposit_numbers?.rocket || '');
 
+  useEffect(() => {
+    if (fraudSettings.admin_deposit_numbers) {
+      setBkashNumber(fraudSettings.admin_deposit_numbers.bkash || '');
+      setNagadNumber(fraudSettings.admin_deposit_numbers.nagad || '');
+      setRocketNumber(fraudSettings.admin_deposit_numbers.rocket || '');
+    }
+  }, [fraudSettings.admin_deposit_numbers]);
+
   // Platform KPIs
   const totalUsersCount = users.filter((u) => u.role === 'user').length;
   const totalAdvertisersCount = users.filter((u) => u.role === 'advertiser').length;
@@ -199,6 +220,15 @@ export const AdminPanel: React.FC = () => {
 
   const handleSaveDepositNumbers = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (currentUser?.role !== 'admin') {
+      showToast(
+        language === 'bn'
+          ? 'শুধুমাত্র অ্যাডমিন ডিপোজিট নম্বর পরিবর্তন করতে পারেন।'
+          : 'Unauthorized: Only admin can change deposit numbers.',
+        'error'
+      );
+      return;
+    }
     updateFraudSettings({
       admin_deposit_numbers: {
         bkash: bkashNumber.trim(),
@@ -208,8 +238,8 @@ export const AdminPanel: React.FC = () => {
     });
     showToast(
       language === 'bn'
-        ? 'অফিসিয়াল ডিপোজিট নম্বরসমূহ সংরক্ষিত হয়েছে এবং অ্যাপসে লাইভ হয়েছে!'
-        : 'Official deposit numbers saved and published live to app!',
+        ? 'বিকাশ, নগদ ও রকেট অফিসিয়াল নম্বর সফলভাবে সংরক্ষিত এবং অ্যাপসে লাইভ হয়েছে!'
+        : 'bKash, Nagad & Rocket official numbers saved and published live!',
       'success'
     );
   };
@@ -258,8 +288,20 @@ export const AdminPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Pending Counter Pill */}
-        <div className="flex items-center gap-2">
+        {/* Quick Pending Counter Pill, Gateway Numbers & Factory Reset */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setAdminTab('gateways')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${
+              adminTab === 'gateways'
+                ? 'bg-gradient-to-r from-pink-600 via-orange-600 to-purple-600 text-white shadow-md ring-2 ring-white/20'
+                : 'bg-white/10 hover:bg-white/20 text-white border border-white/15'
+            }`}
+            title={language === 'bn' ? 'বিকাশ, নগদ ও রকেট পেমেন্ট নম্বর পরিবর্তন ও সেট করুন' : 'Change bKash, Nagad & Rocket Numbers'}
+          >
+            <Smartphone className="w-3.5 h-3.5 text-pink-300" />
+            <span>{language === 'bn' ? 'বিকাশ/নগদ/রকেট নম্বর' : 'bKash/Nagad Numbers'}</span>
+          </button>
           {pendingWithdrawals.length > 0 && (
             <button
               onClick={() => setAdminTab('withdrawals')}
@@ -276,6 +318,14 @@ export const AdminPanel: React.FC = () => {
               <span>{pendingDeposits.length} Pending Deposits</span>
             </button>
           )}
+          <button
+            onClick={() => setShowResetConfirmModal(true)}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white border border-rose-400/40 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
+            title={language === 'bn' ? 'ফ্যাক্টরি ডাটা রিসেট ও ডিফল্ট ডেমো রিস্টোর' : 'Factory Data Reset & Restore Demo'}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{language === 'bn' ? 'ফ্যাক্টরি রিসেট' : 'Factory Reset'}</span>
+          </button>
         </div>
       </div>
 
@@ -287,6 +337,7 @@ export const AdminPanel: React.FC = () => {
           { id: 'ads', labelBn: 'বিজ্ঞাপন ক্যাম্পেইন', labelEn: 'Ads Review', icon: Megaphone, badge: pendingCampaignsCount || undefined },
           { id: 'deposits', labelBn: 'ডিপোজিট অনুমোদন', labelEn: 'Deposits', icon: ArrowDownLeft, badge: pendingDeposits.length || undefined },
           { id: 'withdrawals', labelBn: 'উইথড্রয়াল প্রসেসিং', labelEn: 'Withdrawals', icon: ArrowUpRight, badge: pendingWithdrawals.length || undefined },
+          { id: 'gateways', labelBn: 'বিকাশ/নগদ/রকেট নম্বর', labelEn: 'bKash/Nagad/Rocket', icon: Smartphone },
           { id: 'security', labelBn: 'অ্যান্টি-ফ্রড সেটিংস', labelEn: 'Security & Limits', icon: Sliders },
           { id: 'branding', labelBn: 'অ্যাপ লোগো ও ছবি', labelEn: 'App Logo & Pic', icon: Palette },
         ].map((tab) => {
@@ -623,26 +674,35 @@ export const AdminPanel: React.FC = () => {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => setSelectedUserForBal(u)}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-bold transition-colors"
-                          title="Adjust balance"
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                          title={language === 'bn' ? 'ব্যালেন্স সমন্বয়' : 'Adjust balance'}
                         >
                           ± ৳ Balance
                         </button>
                         {u.status === 'active' ? (
                           <button
                             onClick={() => updateUserStatus(u.id, 'suspended')}
-                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                            title="Suspend user"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title={language === 'bn' ? 'ইউজার সাসপেন্ড করুন' : 'Suspend user'}
                           >
                             <Lock className="w-3.5 h-3.5" />
                           </button>
                         ) : (
                           <button
                             onClick={() => updateUserStatus(u.id, 'active')}
-                            className="p-1 text-emerald-600 hover:bg-emerald-50 rounded-lg"
-                            title="Activate user"
+                            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                            title={language === 'bn' ? 'ইউজার সক্রিয় করুন' : 'Activate user'}
                           >
                             <Unlock className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {u.role !== 'admin' && u.id !== 'usr-admin' && (
+                          <button
+                            onClick={() => setUserToDelete(u)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title={language === 'bn' ? 'ইউজার রিমুভ / ডিলিট করুন' : 'Remove / Delete user'}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -777,17 +837,20 @@ export const AdminPanel: React.FC = () => {
                             {ad.status}
                           </span>
                           <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold border ${
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border flex items-center gap-1 ${
                               ad.category === 'YouTube'
                                 ? 'bg-red-50 text-red-700 border-red-200'
                                 : ad.category === 'Facebook'
                                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                                 : ad.category === 'TikTok'
                                 ? 'bg-slate-900 text-white border-slate-700'
-                                : 'bg-pink-50 text-pink-700 border-pink-200'
+                                : ad.category === 'Instagram'
+                                ? 'bg-pink-50 text-pink-700 border-pink-200'
+                                : 'bg-sky-50 text-sky-800 border-sky-200'
                             }`}
                           >
-                            {ad.category}
+                            <CategoryLogo category={ad.category} className="w-3 h-3" />
+                            <span>{ad.category}</span>
                           </span>
                           {parsed.type === 'youtube' && (
                             <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 text-red-700 border border-red-200">
@@ -1028,7 +1091,12 @@ export const AdminPanel: React.FC = () => {
                 {deposits.map((d) => (
                   <tr key={d.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-3 font-bold text-slate-900">{d.user_name}</td>
-                    <td className="p-3 uppercase font-extrabold text-emerald-700">{d.method}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-1.5">
+                        <PaymentGatewayLogo method={d.method} variant="badge" size="xs" />
+                        <span className="uppercase font-extrabold text-slate-900">{d.method}</span>
+                      </div>
+                    </td>
                     <td className="p-3 font-mono">
                       <div className="font-bold text-slate-900">{d.transaction_id}</div>
                       <div className="text-[10px] text-slate-400">{d.sender_number}</div>
@@ -1101,7 +1169,12 @@ export const AdminPanel: React.FC = () => {
                 {withdrawals.map((w) => (
                   <tr key={w.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-3 font-bold text-slate-900">{w.user_name}</td>
-                    <td className="p-3 uppercase font-extrabold text-pink-700">{w.method}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-1.5">
+                        <PaymentGatewayLogo method={w.method} variant="badge" size="xs" />
+                        <span className="uppercase font-extrabold text-slate-900">{w.method}</span>
+                      </div>
+                    </td>
                     <td className="p-3 font-mono">
                       <div className="font-bold text-slate-900">{w.account_number}</div>
                       <div className="text-[10px] text-slate-400 capitalize">{w.account_type}</div>
@@ -1150,6 +1223,459 @@ export const AdminPanel: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* 5.5. BKASH / NAGAD / ROCKET PAYMENT NUMBERS CONFIGURATION */}
+      {adminTab === 'gateways' && (
+        <div className="space-y-6">
+          {/* Main Config Header Card */}
+          <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 rounded-3xl border-2 border-pink-500/30 p-5 sm:p-7 shadow-xl text-white space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-pink-600 to-orange-600 text-white shadow-lg">
+                    <Smartphone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-extrabold text-white">
+                        {language === 'bn'
+                          ? 'বিকাশ, নগদ ও রকেট পেমেন্ট নম্বর পরিবর্তন'
+                          : 'Official bKash, Nagad & Rocket Numbers'}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white uppercase tracking-wider">
+                        Admin Only
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      {language === 'bn'
+                        ? 'এখানে যে নম্বরগুলো সেভ করবেন, অ্যাপের ওয়ালেট ডিপোজিট পেজে ইউজাররা স্বয়ংক্রিয়ভাবে সেই নম্বর দেখতে পাবে।'
+                        : 'Manage the official receiving numbers shown to users on their deposit screens.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSaveDepositNumbers()}
+                  className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-emerald-500/25 transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                >
+                  <CheckCheck className="w-4 h-4 text-slate-950" />
+                  <span>{language === 'bn' ? 'নম্বর সংরক্ষণ ও লাইভ করুন' : 'Save & Publish Live'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Live Status Overview Pills */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-pink-950/40 border border-pink-500/30 rounded-2xl p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="bkash" variant="badge" size="sm" />
+                  <div>
+                    <div className="text-[11px] font-bold text-pink-300">bKash (বিকাশ)</div>
+                    <div className="text-xs font-mono font-bold text-white truncate max-w-[140px]">
+                      {bkashNumber.trim() || (language === 'bn' ? 'নম্বর সেট নেই' : 'Not Set')}
+                    </div>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${bkashNumber.trim() ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
+                  {bkashNumber.trim() ? (language === 'bn' ? '● লাইভ' : '● Live') : (language === 'bn' ? 'খালি' : 'Empty')}
+                </span>
+              </div>
+
+              <div className="bg-orange-950/40 border border-orange-500/30 rounded-2xl p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="nagad" variant="badge" size="sm" />
+                  <div>
+                    <div className="text-[11px] font-bold text-orange-300">Nagad (নগদ)</div>
+                    <div className="text-xs font-mono font-bold text-white truncate max-w-[140px]">
+                      {nagadNumber.trim() || (language === 'bn' ? 'নম্বর সেট নেই' : 'Not Set')}
+                    </div>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${nagadNumber.trim() ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
+                  {nagadNumber.trim() ? (language === 'bn' ? '● লাইভ' : '● Live') : (language === 'bn' ? 'খালি' : 'Empty')}
+                </span>
+              </div>
+
+              <div className="bg-purple-950/40 border border-purple-500/30 rounded-2xl p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="rocket" variant="badge" size="sm" />
+                  <div>
+                    <div className="text-[11px] font-bold text-purple-300">Rocket (রকেট)</div>
+                    <div className="text-xs font-mono font-bold text-white truncate max-w-[140px]">
+                      {rocketNumber.trim() || (language === 'bn' ? 'নম্বর সেট নেই' : 'Not Set')}
+                    </div>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${rocketNumber.trim() ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
+                  {rocketNumber.trim() ? (language === 'bn' ? '● লাইভ' : '● Live') : (language === 'bn' ? 'খালি' : 'Empty')}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Interactive Editor Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* 1. bKash Editor */}
+            <div className="bg-white rounded-3xl border-2 border-pink-200/80 p-5 sm:p-6 shadow-xs space-y-4 hover:border-pink-400/80 transition-colors">
+              <div className="flex items-center justify-between pb-3 border-b border-pink-100">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="bkash" variant="badge" size="md" />
+                  <div>
+                    <h4 className="font-extrabold text-slate-900 text-sm">bKash (বিকাশ) নম্বর</h4>
+                    <span className="text-[10px] font-bold text-pink-600">bKash Personal / Agent</span>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${bkashNumber.trim() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                  {bkashNumber.trim() ? 'সক্রিয়' : 'খালি'}
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  {language === 'bn' ? 'বিকাশ মোবাইল নম্বর লিখুন:' : 'bKash Mobile Number:'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 01712345678 (Personal)"
+                  value={bkashNumber}
+                  onChange={(e) => setBkashNumber(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:border-pink-500 focus:outline-none transition-colors"
+                />
+              </div>
+
+              {/* Quick Type Helpers */}
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {language === 'bn' ? 'টাইপ প্রি-সেট:' : 'Quick Type Tag:'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {['(Personal)', '(Personal/Send Money)', '(Merchant)', '(Agent)'].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        const cleanNum = bkashNumber.replace(/\s*\([^)]*\)/g, '').trim();
+                        setBkashNumber(cleanNum ? `${cleanNum} ${tag}` : `01712345678 ${tag}`);
+                      }}
+                      className="px-2.5 py-1 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 rounded-lg text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setBkashNumber('')}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'মুছে ফেলুন' : 'Clear'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBkashNumber('01712345678 (Personal)')}
+                  className="text-xs text-pink-700 hover:text-pink-800 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'ডিফল্ট বসান' : 'Default'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Nagad Editor */}
+            <div className="bg-white rounded-3xl border-2 border-orange-200/80 p-5 sm:p-6 shadow-xs space-y-4 hover:border-orange-400/80 transition-colors">
+              <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="nagad" variant="badge" size="md" />
+                  <div>
+                    <h4 className="font-extrabold text-slate-900 text-sm">Nagad (নগদ) নম্বর</h4>
+                    <span className="text-[10px] font-bold text-orange-600">Nagad Personal / Merchant</span>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${nagadNumber.trim() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                  {nagadNumber.trim() ? 'সক্রিয়' : 'খালি'}
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  {language === 'bn' ? 'নগদ মোবাইল নম্বর লিখুন:' : 'Nagad Mobile Number:'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 01812345678 (Personal)"
+                  value={nagadNumber}
+                  onChange={(e) => setNagadNumber(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition-colors"
+                />
+              </div>
+
+              {/* Quick Type Helpers */}
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {language === 'bn' ? 'টাইপ প্রি-সেট:' : 'Quick Type Tag:'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {['(Personal)', '(Personal/Send Money)', '(Merchant)', '(Cash In)'].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        const cleanNum = nagadNumber.replace(/\s*\([^)]*\)/g, '').trim();
+                        setNagadNumber(cleanNum ? `${cleanNum} ${tag}` : `01812345678 ${tag}`);
+                      }}
+                      className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-lg text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setNagadNumber('')}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'মুছে ফেলুন' : 'Clear'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNagadNumber('01812345678 (Personal)')}
+                  className="text-xs text-orange-700 hover:text-orange-800 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'ডিফল্ট বসান' : 'Default'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Rocket Editor */}
+            <div className="bg-white rounded-3xl border-2 border-purple-200/80 p-5 sm:p-6 shadow-xs space-y-4 hover:border-purple-400/80 transition-colors">
+              <div className="flex items-center justify-between pb-3 border-b border-purple-100">
+                <div className="flex items-center gap-2.5">
+                  <PaymentGatewayLogo method="rocket" variant="badge" size="md" />
+                  <div>
+                    <h4 className="font-extrabold text-slate-900 text-sm">Rocket (রকেট) নম্বর</h4>
+                    <span className="text-[10px] font-bold text-purple-600">DBBL Rocket 12-Digit</span>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${rocketNumber.trim() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                  {rocketNumber.trim() ? 'সক্রিয়' : 'খালি'}
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  {language === 'bn' ? 'রকেট মোবাইল নম্বর লিখুন:' : 'Rocket Mobile Number:'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 01912345678 (Personal)"
+                  value={rocketNumber}
+                  onChange={(e) => setRocketNumber(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:border-purple-500 focus:outline-none transition-colors"
+                />
+              </div>
+
+              {/* Quick Type Helpers */}
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {language === 'bn' ? 'টাইপ প্রি-সেট:' : 'Quick Type Tag:'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {['(Personal)', '(Personal/Send Money)', '(Agent)', '(12 Digits)'].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        const cleanNum = rocketNumber.replace(/\s*\([^)]*\)/g, '').trim();
+                        setRocketNumber(cleanNum ? `${cleanNum} ${tag}` : `01912345678 ${tag}`);
+                      }}
+                      className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setRocketNumber('')}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'মুছে ফেলুন' : 'Clear'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRocketNumber('01912345678 (Personal)')}
+                  className="text-xs text-purple-700 hover:text-purple-800 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'ডিফল্ট বসান' : 'Default'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Master Save & Apply Bar */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg border border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-extrabold text-sm text-white">
+                  {language === 'bn' ? 'সকল নম্বর অ্যাপে তাৎক্ষণিক লাইভ করতে চান?' : 'Ready to publish all changes live?'}
+                </h4>
+                <p className="text-xs text-slate-400">
+                  {language === 'bn'
+                    ? 'সংরক্ষণ বাটনে চাপলে অ্যাপসের সমস্ত ইউজার স্ক্রিনে এই নতুন নম্বর প্রদর্শিত হবে।'
+                    : 'Click save to apply and propagate these receiving numbers immediately across user accounts.'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleSaveDepositNumbers()}
+              className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-xs sm:text-sm rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <CheckCheck className="w-4 h-4 text-slate-950" />
+              <span>{language === 'bn' ? 'নম্বরসমূহ সংরক্ষণ ও কার্যকর করুন' : 'Save & Publish Live'}</span>
+            </button>
+          </div>
+
+          {/* LIVE INTERACTIVE USER VIEW PREVIEW */}
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-7 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <Eye className="w-5 h-5 text-indigo-600" />
+                <h3 className="font-extrabold text-slate-900 text-base">
+                  {language === 'bn' ? 'ইউজার স্ক্রিন লাইভ প্রিভিউ (User Deposit Screen Live Preview)' : 'Live User Deposit Screen Preview'}
+                </h3>
+              </div>
+              <span className="text-xs text-slate-500 font-medium">
+                {language === 'bn' ? 'ইউজাররা ওয়ালেটে ঠিক যেভাবে নম্বর দেখতে পাবে' : 'Exact interactive simulation of the user UI'}
+              </span>
+            </div>
+
+            {/* Gateway Selector Preview */}
+            <div className="space-y-4 max-w-2xl mx-auto p-4 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200/90 shadow-inner">
+              <div className="text-xs font-bold text-slate-600 uppercase tracking-wider text-center">
+                {language === 'bn' ? 'পেমেন্ট মেথড নির্বাচন সিমুলেশন:' : 'Select Gateway Simulation:'}
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                {[
+                  { id: 'bkash', name: 'bKash (বিকাশ)', color: 'border-pink-500 bg-pink-50 text-pink-900 ring-2 ring-pink-500/20' },
+                  { id: 'nagad', name: 'Nagad (নগদ)', color: 'border-orange-500 bg-orange-50 text-orange-900 ring-2 ring-orange-500/20' },
+                  { id: 'rocket', name: 'Rocket (রকেট)', color: 'border-purple-500 bg-purple-50 text-purple-900 ring-2 ring-purple-500/20' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setGatewayPreviewTab(item.id as 'bkash' | 'nagad' | 'rocket')}
+                    className={`py-2.5 px-2 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      gatewayPreviewTab === item.id
+                        ? item.color
+                        : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <PaymentGatewayLogo method={item.id} variant="badge" size="xs" />
+                    <span>{item.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Gateway Live Number Card in Simulation */}
+              {(() => {
+                const currentPreviewNum =
+                  gatewayPreviewTab === 'bkash'
+                    ? bkashNumber.trim()
+                    : gatewayPreviewTab === 'nagad'
+                    ? nagadNumber.trim()
+                    : rocketNumber.trim();
+
+                const isConfigured = Boolean(currentPreviewNum);
+
+                return isConfigured ? (
+                  <div className="bg-emerald-50/90 border border-emerald-300/80 rounded-2xl p-4 space-y-3 shadow-2xs">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                      <CreditCard className="w-4 h-4 text-emerald-700" />
+                      <span>{language === 'bn' ? 'পেমেন্ট নির্দেশিকা (ইউজার স্ক্রিন)' : 'Payment Instructions'}</span>
+                    </div>
+
+                    <p className="text-xs text-emerald-800">
+                      {language === 'bn'
+                        ? `আপনার ${gatewayPreviewTab.toUpperCase()} অ্যাপ থেকে নিচের নম্বরে Send Money / Payment করুন এবং প্রাপ্ত TrxID নিচে সাবমিট করুন:`
+                        : `Send Money to the official number below and submit the transaction ID:`}
+                    </p>
+
+                    <div className="flex items-center justify-between bg-white border border-emerald-300 rounded-xl p-3 shadow-2xs">
+                      <div>
+                        <div className="text-[10px] uppercase font-bold text-emerald-700 flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                          <span>{gatewayPreviewTab.toUpperCase()} {language === 'bn' ? 'অফিসিয়াল ডিপোজিট নম্বর' : 'Deposit Number'}</span>
+                        </div>
+                        <div className="text-sm sm:text-base font-mono font-extrabold text-slate-900 mt-0.5">
+                          {currentPreviewNum}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(currentPreviewNum);
+                          }
+                          setGatewayCopiedTest(currentPreviewNum);
+                          setTimeout(() => setGatewayCopiedTest(null), 2000);
+                        }}
+                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
+                      >
+                        {gatewayCopiedTest === currentPreviewNum ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>{language === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>{language === 'bn' ? 'কপি টেস্ট' : 'Copy Test'}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 text-center space-y-1">
+                    <div className="font-bold text-amber-950 text-xs">
+                      {language === 'bn' ? `⚠️ ${gatewayPreviewTab.toUpperCase()} নম্বর এখনো সেট করা হয়নি` : `⚠️ ${gatewayPreviewTab.toUpperCase()} number is currently empty`}
+                    </div>
+                    <div className="text-[11px] text-amber-800">
+                      {language === 'bn' ? 'উপরে নম্বর ইনপুট বক্সে নম্বর লিখে "সংরক্ষণ করুন" বাটনে চাপুন।' : 'Please type your number in the card above and click save.'}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         </div>
       )}
@@ -1290,7 +1816,10 @@ export const AdminPanel: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-pink-700">bKash (বিকাশ)</label>
+                  <div className="flex items-center gap-1.5">
+                    <PaymentGatewayLogo method="bkash" variant="badge" size="xs" />
+                    <label className="text-[11px] font-bold text-pink-700">bKash (বিকাশ)</label>
+                  </div>
                   {bkashNumber.trim() ? (
                     <span className="text-[10px] text-emerald-600 font-bold">● লাইভ</span>
                   ) : (
@@ -1308,7 +1837,10 @@ export const AdminPanel: React.FC = () => {
 
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-orange-700">Nagad (নগদ)</label>
+                  <div className="flex items-center gap-1.5">
+                    <PaymentGatewayLogo method="nagad" variant="badge" size="xs" />
+                    <label className="text-[11px] font-bold text-orange-700">Nagad (নগদ)</label>
+                  </div>
                   {nagadNumber.trim() ? (
                     <span className="text-[10px] text-emerald-600 font-bold">● লাইভ</span>
                   ) : (
@@ -1326,7 +1858,10 @@ export const AdminPanel: React.FC = () => {
 
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-purple-700">Rocket (রকেট)</label>
+                  <div className="flex items-center gap-1.5">
+                    <PaymentGatewayLogo method="rocket" variant="badge" size="xs" />
+                    <label className="text-[11px] font-bold text-purple-700">Rocket (রকেট)</label>
+                  </div>
                   {rocketNumber.trim() ? (
                     <span className="text-[10px] text-emerald-600 font-bold">● লাইভ</span>
                   ) : (
@@ -1344,13 +1879,69 @@ export const AdminPanel: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3">
+          <div className="pt-3 flex items-center justify-between">
             <button
               type="submit"
-              className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-md transition-all active:scale-95"
+              className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
             >
               {language === 'bn' ? 'সেটিংস সংরক্ষণ করুন' : 'Save Security Rules'}
             </button>
+          </div>
+
+          {/* DANGER ZONE: FACTORY DATA RESET & RESTORE DEMO */}
+          <div className="pt-6 border-t border-slate-200">
+            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-rose-50 via-red-50/60 to-orange-50 border-2 border-rose-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rose-200/70">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 bg-rose-600 text-white rounded-2xl shadow-md">
+                    <RotateCcw className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-extrabold text-rose-950 text-sm sm:text-base">
+                        {language === 'bn' ? 'ফ্যাক্টরি ডাটা রিসেট (রিস্টোর ডেমো ডাটা)' : 'Factory Data Reset (Restore Demo Data)'}
+                      </h4>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white uppercase tracking-wider">
+                        Admin Only
+                      </span>
+                    </div>
+                    <p className="text-xs text-rose-800 mt-0.5">
+                      {language === 'bn'
+                        ? 'সিস্টেমের সমস্ত তথ্য মুছে মূল অফিসিয়াল ডেমো ডাটাতে রিস্টোর করুন (শুধুমাত্র অ্যাডমিন অধিকারপ্রাপ্ত)।'
+                        : 'Restore default sample ads, users, initial balances and clean cache.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowResetConfirmModal(true)}
+                  className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 self-start sm:self-auto transition-all active:scale-95 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{language === 'bn' ? 'ফ্যাক্টরি রিসেট করুন' : 'Execute Factory Reset'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-rose-900 font-medium">
+                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200/60">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{language === 'bn' ? 'ডিফল্ট ডেমো ইউজার ও অ্যাডমিন একাউন্ট রিস্টোর' : 'Restores initial demo users & admin'}</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200/60">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{language === 'bn' ? 'অফিসিয়াল স্যাম্পল বিজ্ঞাপন ভিডিও রিলোড' : 'Reloads official sample video ads'}</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200/60">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{language === 'bn' ? 'ডিপোজিট ও উইথড্রয়াল হিস্টোরি প্রাথমিক অবস্থা' : 'Resets transaction & payout history'}</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200/60">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{language === 'bn' ? 'লোকাল স্টোরেজ ক্যাশ স্বয়ংক্রিয় ক্লিন' : 'Clears and refreshes local browser storage'}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </form>
       )}
@@ -2122,6 +2713,7 @@ export const AdminPanel: React.FC = () => {
                     <option value="Facebook">🔵 {language === 'bn' ? 'ফেসবুক (Facebook)' : 'Facebook'}</option>
                     <option value="TikTok">⚫ {language === 'bn' ? 'টিকটক (TikTok)' : 'TikTok'}</option>
                     <option value="Instagram">🟣 {language === 'bn' ? 'ইনস্টাগ্রাম (Instagram)' : 'Instagram'}</option>
+                    <option value="LinkedIn">🔷 {language === 'bn' ? 'লিংকডইন (LinkedIn)' : 'LinkedIn'}</option>
                   </select>
                 </div>
               </div>
@@ -2377,6 +2969,7 @@ export const AdminPanel: React.FC = () => {
                     <option value="Facebook">🔵 {language === 'bn' ? 'ফেসবুক (Facebook)' : 'Facebook'}</option>
                     <option value="TikTok">⚫ {language === 'bn' ? 'টিকটক (TikTok)' : 'TikTok'}</option>
                     <option value="Instagram">🟣 {language === 'bn' ? 'ইনস্টাগ্রাম (Instagram)' : 'Instagram'}</option>
+                    <option value="LinkedIn">🔷 {language === 'bn' ? 'লিংকডইন (LinkedIn)' : 'LinkedIn'}</option>
                   </select>
                 </div>
               </div>
@@ -2444,6 +3037,154 @@ export const AdminPanel: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* FACTORY DATA RESET CONFIRMATION MODAL */}
+      {showResetConfirmModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3.5 pb-3 border-b border-rose-100">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+                <RotateCcw className="w-6 h-6 animate-spin-reverse" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-extrabold text-slate-900 text-base">
+                    {language === 'bn' ? 'ফ্যাক্টরি ডাটা রিসেট' : 'Factory Data Reset'}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white uppercase tracking-wider">
+                    Admin Only
+                  </span>
+                </div>
+                <p className="text-xs text-rose-600 font-semibold">
+                  {language === 'bn' ? 'সতর্কতা: সমস্ত ডাটা প্রাথমিক ডেমো অবস্থায় ফিরবে' : 'Warning: All data will revert to initial demo'}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 space-y-2 text-xs text-slate-700">
+              <div className="font-bold text-rose-950 mb-1 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span>{language === 'bn' ? 'এই অপারেশনটি নিশ্চিত করলে যা যা ঘটবে:' : 'The following will occur:'}</span>
+              </div>
+              <ul className="space-y-1.5 list-disc list-inside text-rose-900/90 font-medium">
+                <li>{language === 'bn' ? 'সমস্ত ব্যবহারকারী ও এডভার্টাইজার অ্যাকাউন্ট রিসেট হবে।' : 'All user and advertiser balances & profiles reset.'}</li>
+                <li>{language === 'bn' ? 'বিজ্ঞাপন ক্যাম্পেইন প্রাথমিক ডেমো ভিডিও তালিকায় রিস্টোর হবে।' : 'Sample video campaigns will be reloaded.'}</li>
+                <li>{language === 'bn' ? 'ডিপোজিট, উইথড্রয়াল ও ট্রানজাকশন হিস্টোরি ফ্রেশ হবে।' : 'Deposit, withdrawal, and transaction logs clear.'}</li>
+                <li>{language === 'bn' ? 'ব্রাউজার লোকাল স্টোরেজ সম্পূর্ণ ক্লিন হয়ে যাবে।' : 'Local browser storage and cache reset.'}</li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirmModal(false)}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                {language === 'bn' ? 'বাতিল করুন' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowResetConfirmModal(false);
+                  resetAllData();
+                }}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{language === 'bn' ? 'হ্যাঁ, ফ্যাক্টরি রিসেট সম্পন্ন করুন' : 'Confirm & Restore Default'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* USER REMOVE / DELETE CONFIRMATION MODAL */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3.5 pb-3 border-b border-rose-100">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+                <Trash2 className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-extrabold text-slate-900 text-base">
+                    {language === 'bn' ? 'ইউজার অ্যাকাউন্ট ডিলিট করুন' : 'Delete User Account'}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white uppercase tracking-wider">
+                    Admin
+                  </span>
+                </div>
+                <p className="text-xs text-rose-600 font-semibold">
+                  {language === 'bn' ? 'সতর্কতা: এই প্রক্রিয়াটি অপরিবর্তনীয়' : 'Warning: This action cannot be undone'}
+                </p>
+              </div>
+            </div>
+
+            {/* Target User Info Card */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-slate-200 bg-slate-100 flex items-center justify-center shrink-0">
+                {userToDelete.avatar ? (
+                  <img src={userToDelete.avatar} alt={userToDelete.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="font-bold text-slate-600 text-sm">{userToDelete.name.charAt(0) || 'U'}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <div className="font-extrabold text-slate-900 text-sm truncate">{userToDelete.name}</div>
+                  <span className="capitalize px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700">
+                    {userToDelete.role}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500 font-mono flex items-center gap-2 mt-0.5">
+                  <span>{userToDelete.phone}</span>
+                  <span>•</span>
+                  <span className="text-emerald-700 font-bold">৳{userToDelete.balance.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80 space-y-2 text-xs text-rose-900">
+              <div className="font-bold text-rose-950 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>
+                  {language === 'bn'
+                    ? 'আপনি কি নিশ্চিতভাবে এই ইউজারকে মুছে ফেলতে চান?'
+                    : 'Are you sure you want to permanently remove this user?'}
+                </span>
+              </div>
+              <ul className="space-y-1 list-disc list-inside text-rose-800 text-[11.5px]">
+                <li>{language === 'bn' ? 'ইউজারের সমস্ত ব্যালেন্স ও প্রোফাইল মুছে যাবে।' : 'User profile & balances will be erased.'}</li>
+                <li>{language === 'bn' ? 'ইউজারের সাথে জড়িত বিজ্ঞাপন ও লেনদেন রেকর্ড ক্লিন হবে।' : 'Linked campaigns & pending records cleared.'}</li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setUserToDelete(null)}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                {language === 'bn' ? 'বাতিল করুন' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (userToDelete) {
+                    deleteUser(userToDelete.id);
+                    setUserToDelete(null);
+                  }
+                }}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{language === 'bn' ? 'হ্যাঁ, ইউজার রিমুভ করুন' : 'Delete User Account'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

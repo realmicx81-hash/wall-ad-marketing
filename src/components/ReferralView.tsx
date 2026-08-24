@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import appLogo from '../assets/logo.jpg';
 import {
   Users,
   Copy,
@@ -11,10 +12,12 @@ import {
   Award,
   Sparkles,
   ArrowRight,
+  ShieldCheck,
+  QrCode,
 } from 'lucide-react';
 
 export const ReferralView: React.FC = () => {
-  const { currentUser, referrals, language, showToast } = useApp();
+  const { currentUser, referrals, language, showToast, fraudSettings } = useApp();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -40,8 +43,8 @@ export const ReferralView: React.FC = () => {
   };
 
   const shareText = language === 'bn'
-    ? `📱 Wall Ad Marketing অ্যাপে ভিডিও বিজ্ঞাপন দেখে ঘরে বসেই বিকাশ/নগদে টাকা আয় করুন! আমার রেফারাল কোড: ${currentUser.referral_code} ব্যবহার করে পাবেন ইনস্ট্যান্ট ১০ টাকা সাইনআপ বোনাস! জয়েন লিংক: ${referralUrl}`
-    : `📱 Watch video ads and earn real money with Wall Ad Marketing! Use my referral code: ${currentUser.referral_code} for instant ৳10 signup bonus: ${referralUrl}`;
+    ? `📱 ${fraudSettings.app_name || 'Wall Ad Marketing'} অ্যাপে ভিডিও বিজ্ঞাপন দেখে ঘরে বসেই বিকাশ/নগদে টাকা আয় করুন! আমার রেফারাল কোড: ${currentUser.referral_code} ব্যবহার করে পাবেন ইনস্ট্যান্ট ১০ টাকা সাইনআপ বোনাস! জয়েন লিংক: ${referralUrl}`
+    : `📱 Watch video ads and earn real money with ${fraudSettings.app_name || 'Wall Ad Marketing'}! Use my referral code: ${currentUser.referral_code} for instant ৳10 signup bonus: ${referralUrl}`;
 
   const handleShareWhatsApp = () => {
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, '_blank');
@@ -53,23 +56,49 @@ export const ReferralView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
-      {/* Referral Hero Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-teal-700 via-emerald-800 to-slate-900 text-white p-6 sm:p-8 shadow-xl border border-teal-500/20 relative overflow-hidden">
+      {/* Referral Hero Card with App Logo */}
+      <div className="rounded-3xl bg-gradient-to-br from-teal-800 via-emerald-900 to-slate-950 text-white p-6 sm:p-8 shadow-xl border border-teal-500/30 relative overflow-hidden">
         <div className="absolute -top-10 -right-10 w-48 h-48 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-xl space-y-3">
+        {/* Brand Header with Logo */}
+        <div className="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-white/15">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-amber-400 bg-black shadow-lg shrink-0 flex items-center justify-center">
+              <img
+                src={fraudSettings.app_logo_url || appLogo}
+                alt="App Logo"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = appLogo;
+                }}
+              />
+            </div>
+            <div>
+              <div className="text-sm font-black text-white flex items-center gap-2">
+                <span>{fraudSettings.app_name || 'WALL AD MARKETING'}</span>
+                <span className="text-[10px] bg-amber-400 text-slate-950 font-extrabold px-2 py-0.5 rounded-full uppercase">
+                  Referral Pro
+                </span>
+              </div>
+              <div className="text-xs text-teal-200">
+                {language === 'bn' ? 'অফিসিয়াল রেফারাল পার্টনার প্রোগ্রাম' : 'Official Referral Partner Program'}
+              </div>
+            </div>
+          </div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-teal-100 border border-white/20">
             <Gift className="w-3.5 h-3.5 text-amber-300" />
-            <span>{language === 'bn' ? 'রেফারাল রিওয়ার্ড প্রোগ্রাম' : 'Referral Commission Program'}</span>
+            <span>10% {language === 'bn' ? 'কমিশন' : 'Commission'}</span>
           </span>
+        </div>
 
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+        <div className="max-w-xl space-y-3">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
             {language === 'bn'
               ? 'বন্ধুদের রেফার করুন ও প্রতি ভিডিওতে পান ১০% লাইফটাইম কমিশন!'
               : 'Invite Friends & Earn 10% Lifetime Commission!'}
           </h2>
 
-          <p className="text-xs sm:text-sm text-teal-100/80 leading-relaxed">
+          <p className="text-xs sm:text-sm text-teal-100/90 leading-relaxed">
             {language === 'bn'
               ? 'আপনার রেফারাল কোড দিয়ে কেউ একাউন্ট খুললেই সে পাবে ৳১০ ইনস্ট্যান্ট ওয়েলকাম বোনাস, এবং আপনি পাবেন সাথে সাথে ৳৫ ও তার আজীবন প্রতিটি বিজ্ঞাপন দেখার ওপর ১০% কমিশন।'
               : 'Your friend gets a ৳10 welcome bonus, you receive ৳5 instant bonus plus 10% commission on every ad they watch!'}
@@ -88,13 +117,22 @@ export const ReferralView: React.FC = () => {
                 {currentUser.referral_code}
               </div>
             </div>
-            <button
-              onClick={handleCopyCode}
-              className="py-2 px-3 bg-white text-teal-900 hover:bg-teal-50 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95"
-            >
-              {copiedCode ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedCode ? (language === 'bn' ? 'কপি হয়েছে' : 'Copied') : (language === 'bn' ? 'কপি' : 'Copy')}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleCopyCode}
+                className="py-2 px-3 bg-white text-teal-900 hover:bg-teal-50 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95"
+              >
+                {copiedCode ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedCode ? (language === 'bn' ? 'কপি হয়েছে' : 'Copied') : (language === 'bn' ? 'কপি' : 'Copy')}</span>
+              </button>
+              <button
+                onClick={handleCopyLink}
+                className="py-2 px-3 bg-teal-500 hover:bg-teal-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95"
+              >
+                {copiedLink ? <Check className="w-4 h-4 text-white" /> : <Share2 className="w-4 h-4" />}
+                <span>{copiedLink ? (language === 'bn' ? 'লিংক কপি' : 'Copied') : (language === 'bn' ? 'লিংক' : 'Link')}</span>
+              </button>
+            </div>
           </div>
 
           {/* Share Buttons */}
@@ -104,14 +142,14 @@ export const ReferralView: React.FC = () => {
               className="flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Share2 className="w-4 h-4" />
-              <span>WhatsApp</span>
+              <span>WhatsApp Share</span>
             </button>
             <button
               onClick={handleShareTelegram}
               className="flex-1 py-3 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Share2 className="w-4 h-4" />
-              <span>Telegram</span>
+              <span>Telegram Share</span>
             </button>
           </div>
         </div>

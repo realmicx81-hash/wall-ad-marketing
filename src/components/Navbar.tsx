@@ -14,10 +14,12 @@ import {
   LogOut,
   Download,
   Smartphone,
+  Settings,
 } from 'lucide-react';
 import { soundEffects } from '../services/soundEffects';
 import { UserRole } from '../types';
 import { DownloadAppModal } from './DownloadAppModal';
+import { SettingsModal } from './SettingsModal';
 
 import appLogo from '../assets/logo.jpg';
 
@@ -38,6 +40,7 @@ export const Navbar: React.FC = () => {
 
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [soundOn, setSoundOn] = useState(soundEffects.isEnabled());
 
   const toggleSound = () => {
@@ -153,15 +156,14 @@ export const Navbar: React.FC = () => {
             {soundOn ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
           </button>
 
-          {/* Language Switcher */}
+          {/* Settings Button */}
           <button
-            id="header-lang-btn"
-            onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
-            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors"
-            title="Toggle Language / ভাষা পরিবর্তন"
+            id="header-settings-btn"
+            onClick={() => setShowSettingsModal(true)}
+            className="p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors relative group"
+            title={language === 'bn' ? 'সেটিংস' : 'Settings'}
           >
-            <Globe className="w-3.5 h-3.5 text-teal-600" />
-            <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
+            <Settings className="w-4 h-4 text-slate-700 group-hover:rotate-45 transition-transform" />
           </button>
 
           {/* User Account / Role Switcher Menu */}
@@ -188,15 +190,24 @@ export const Navbar: React.FC = () => {
             {/* Dropdown Menu */}
             {showUserMenu && (
               <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="pb-3 mb-2 border-b border-slate-100">
+                <div
+                  onClick={() => {
+                    setActiveTab('profile');
+                    setShowUserMenu(false);
+                  }}
+                  className="pb-3 mb-2 border-b border-slate-100 cursor-pointer hover:bg-slate-50 p-2 rounded-xl transition-colors"
+                >
                   <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                    {language === 'bn' ? 'বর্তমান অ্যাকাউন্ট' : 'Current Account'}
+                    {language === 'bn' ? 'বর্তমান প্রোফাইল ও অ্যাকাউন্ট' : 'Current Account Profile'}
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="font-bold text-sm text-slate-900 truncate">{currentUser?.name}</div>
                     {currentUser && getRoleBadge(currentUser.role)}
                   </div>
                   <div className="text-xs text-slate-500 font-mono mt-0.5">{currentUser?.phone}</div>
+                  <div className="text-[11px] text-emerald-600 font-semibold mt-1">
+                    {language === 'bn' ? '👉 সম্পূর্ণ প্রোফাইল ভিউ করতে ক্লিক করুন' : '👉 Click to view full profile'}
+                  </div>
                 </div>
 
                 {/* Direct Download App in Menu */}
@@ -286,14 +297,13 @@ export const Navbar: React.FC = () => {
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                   <button
                     onClick={() => {
-                      resetAllData();
+                      setShowSettingsModal(true);
                       setShowUserMenu(false);
                     }}
-                    className="flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600 transition-colors p-1"
-                    title="Reset all data to defaults"
+                    className="flex items-center gap-1.5 text-xs text-slate-700 hover:text-emerald-700 font-bold transition-colors p-1"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{language === 'bn' ? 'ডাটা রিসেট' : 'Reset Data'}</span>
+                    <Settings className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{language === 'bn' ? 'অ্যাপ সেটিংস' : 'Settings'}</span>
                   </button>
 
                   <button
@@ -317,6 +327,12 @@ export const Navbar: React.FC = () => {
       <DownloadAppModal
         isOpen={showDownloadModal}
         onClose={() => setShowDownloadModal(false)}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={showSettingsModal}
+        onClose={() => setShowSettingsModal(false)}
       />
     </header>
   );

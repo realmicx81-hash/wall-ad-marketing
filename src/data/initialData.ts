@@ -11,9 +11,9 @@ export const INITIAL_FRAUD_SETTINGS: FraudSettings = {
   referral_commission_percent: 10,
   daily_bonus_amount: 5.0, // Base daily reward: ৳5
   admin_deposit_numbers: {
-    bkash: '',
-    nagad: '',
-    rocket: '',
+    bkash: '01712345678 (Personal)',
+    nagad: '01812345678 (Personal)',
+    rocket: '01912345678 (Personal)',
   },
   app_name: 'Wall Ad Marketing',
   app_tagline: 'ওয়াচ অ্যাড & আর্ন প্ল্যাটফর্ম',
@@ -47,11 +47,11 @@ export const INITIAL_USERS: User[] = [
   },
   {
     id: 'usr-2',
-    name: 'ফারহানা ইসলাম (Farhana)',
+    name: 'এডভার্টাইজার অ্যাকাউন্ট (Advertiser)',
     phone: '01898765432',
     password: 'password123',
     role: 'advertiser',
-    referral_code: 'FARHANA99',
+    referral_code: 'ADV2026',
     balance: 8500.0,
     pending_balance: 0,
     total_earnings: 0,
@@ -61,7 +61,7 @@ export const INITIAL_USERS: User[] = [
     created_at: '2026-08-05 14:20:00',
     device_id: 'DEV-BD-44102',
     last_active: '5 mins ago',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
   },
   {
     id: 'usr-admin',
@@ -120,6 +120,28 @@ export const INITIAL_USERS: User[] = [
 ];
 
 export const INITIAL_ADS: Advertisement[] = [
+  {
+    id: 'ad-100',
+    advertiser_id: 'usr-2',
+    advertiser_name: 'ভাইরাল রিলস ও সোশ্যাল স্টোরিজ',
+    title: 'মানুষের বিয়ে হলে দাওয়াত পায় বড় লোকেরা',
+    description: 'ফেসবুক ভাইরাল রিল ও সামাজিক বাস্তবতার শিক্ষণীয় ভিডিও। সম্পূর্ণ ভিডিও দেখে ইনস্ট্যান্ট ক্যাশ রিওয়ার্ড আয় করুন।',
+    video_url: 'https://www.facebook.com/share/r/19MfdW7cMQ/',
+    thumbnail: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop&q=80',
+    reward: 4.5, // ৳4.50
+    total_budget: 5000,
+    budget_spent: 450,
+    total_views: 120,
+    completed_views: 100,
+    max_views: 1000,
+    duration_seconds: 15,
+    category: 'Facebook',
+    status: 'active',
+    cta_url: 'https://www.facebook.com/share/r/19MfdW7cMQ/',
+    cta_text: 'ফেসবুকে দেখুন',
+    target_audience: 'All Facebook Users',
+    created_at: '2026-08-23 11:15:00',
+  },
   {
     id: 'ad-101',
     advertiser_id: 'usr-2',
@@ -230,13 +252,35 @@ export const INITIAL_ADS: Advertisement[] = [
     target_audience: 'Households',
     created_at: '2026-08-15 08:30:00',
   },
+  {
+    id: 'ad-106',
+    advertiser_id: 'usr-2',
+    advertiser_name: 'LeadGen & B2B Solutions',
+    title: 'লিংকডইন প্রফেশনাল লিড জেনারেশন ও ক্যারিয়ার গ্রোথ বুটক্যাম্প',
+    description: 'আন্তর্জাতিক ক্লায়েন্ট পাওয়ার সেরা কৌশল ও রিমোট জব ইন্টারভিউ ক্র্যাক করার গাইডলাইন।',
+    video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    thumbnail: 'https://images.unsplash.com/photo-1616469829941-c7200edec809?w=600&auto=format&fit=crop&q=80',
+    reward: 4.5, // ৳4.50
+    total_budget: 4500,
+    budget_spent: 900,
+    total_views: 200,
+    completed_views: 180,
+    max_views: 1000,
+    duration_seconds: 16,
+    category: 'LinkedIn',
+    status: 'active',
+    cta_url: 'https://linkedin.com',
+    cta_text: 'কোর্স জয়েন করুন',
+    target_audience: 'Professionals & Job Seekers',
+    created_at: '2026-08-16 10:15:00',
+  },
 ];
 
 export const INITIAL_DEPOSITS: Deposit[] = [
   {
     id: 'dep-101',
     user_id: 'usr-2',
-    user_name: 'ফারহানা ইসলাম (Farhana)',
+    user_name: 'এডভার্টাইজার অ্যাকাউন্ট (Advertiser)',
     user_phone: '01898765432',
     amount: 10000,
     method: 'bkash',

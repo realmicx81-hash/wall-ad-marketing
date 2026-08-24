@@ -93,9 +93,11 @@ interface AppContextType {
   rejectWithdrawal: (withdrawalId: string, reason?: string) => void;
 
   // Admin & User Profile
+  updateUserProfile: (userId: string, updates: { name?: string; phone?: string; avatar?: string }) => void;
   updateUserStatus: (userId: string, status: UserStatus) => void;
   updateUserAvatar: (userId: string, avatarUrl: string) => void;
   adjustUserBalance: (userId: string, amount: number, reason: string) => void;
+  deleteUser: (userId: string) => { success: boolean; message: string };
   updateFraudSettings: (settings: Partial<FraudSettings>) => void;
   resetAllData: () => void;
 
@@ -113,7 +115,27 @@ const STORAGE_KEY = 'wall_ad_marketing_state_v1';
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [users, setUsers] = useState<User[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY + '_users');
-    return saved ? JSON.parse(saved) : INITIAL_USERS;
+    if (saved) {
+      try {
+        const parsed: User[] = JSON.parse(saved);
+        return parsed.map((u) => {
+          if (u.name.includes('Farhana') || u.name.includes('ফারহানা')) {
+            return {
+              ...u,
+              name: 'এডভার্টাইজার অ্যাকাউন্ট (Advertiser)',
+              referral_code: u.referral_code === 'FARHANA99' ? 'ADV2026' : u.referral_code,
+              avatar: u.avatar?.includes('1494790108377')
+                ? 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80'
+                : u.avatar,
+            };
+          }
+          return u;
+        });
+      } catch {
+        return INITIAL_USERS;
+      }
+    }
+    return INITIAL_USERS;
   });
 
   const [currentUserId, setCurrentUserId] = useState<string>(() => {
@@ -123,12 +145,38 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [ads, setAds] = useState<Advertisement[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY + '_ads');
-    return saved ? JSON.parse(saved) : INITIAL_ADS;
+    if (saved) {
+      try {
+        const parsed: Advertisement[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map((a) => a.id));
+        const missingInitial = INITIAL_ADS.filter((a) => !existingIds.has(a.id));
+        if (missingInitial.length > 0) {
+          return [...missingInitial, ...parsed];
+        }
+        return parsed;
+      } catch {
+        return INITIAL_ADS;
+      }
+    }
+    return INITIAL_ADS;
   });
 
   const [deposits, setDeposits] = useState<Deposit[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY + '_deposits');
-    return saved ? JSON.parse(saved) : INITIAL_DEPOSITS;
+    if (saved) {
+      try {
+        const parsed: Deposit[] = JSON.parse(saved);
+        return parsed.map((d) => {
+          if (d.user_name?.includes('Farhana') || d.user_name?.includes('ফারহানা')) {
+            return { ...d, user_name: 'এডভার্টাইজার অ্যাকাউন্ট (Advertiser)' };
+          }
+          return d;
+        });
+      } catch {
+        return INITIAL_DEPOSITS;
+      }
+    }
+    return INITIAL_DEPOSITS;
   });
 
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(() => {
@@ -1073,7 +1121,51 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(language === 'bn' ? 'উইথড্র বাতিল ও ব্যালেন্স রিফান্ড করা হয়েছে' : 'Withdrawal rejected & refunded', 'info');
   };
 
-  // Admin User controls
+  // Admin & User Profile
+  const updateUserProfile = (userId: string, updates: { name?: string; phone?: string; avatar?: string }) => {
+    const trimmedName = updates.name ? updates.name.trim() : undefined;
+    const trimmedPhone = updates.phone ? updates.phone.trim() : undefined;
+
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.id === userId) {
+          return {
+            ...u,
+            ...(trimmedName ? { name: trimmedName } : {}),
+            ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+            ...(updates.avatar !== undefined ? { avatar: updates.avatar } : {}),
+          };
+        }
+        return u;
+      })
+    );
+
+    // If name changed, sync across ads, deposits, withdrawals and referrals
+    if (trimmedName) {
+      setAds((prev) =>
+        prev.map((a) => (a.advertiser_id === userId ? { ...a, advertiser_name: trimmedName } : a))
+      );
+      setDeposits((prev) =>
+        prev.map((d) => (d.user_id === userId ? { ...d, user_name: trimmedName } : d))
+      );
+      setWithdrawals((prev) =>
+        prev.map((w) => (w.user_id === userId ? { ...w, user_name: trimmedName } : w))
+      );
+      setReferrals((prev) =>
+        prev.map((r) =>
+          r.referred_user_id === userId ? { ...r, referred_user_name: trimmedName } : r
+        )
+      );
+    }
+
+    showToast(
+      language === 'bn'
+        ? 'প্রোফাইল তথ্য সফলভাবে সেভ করা হয়েছে!'
+        : 'Profile information saved successfully!',
+      'success'
+    );
+  };
+
   const updateUserStatus = (userId: string, status: UserStatus) => {
     setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, status } : u)));
     showToast(language === 'bn' ? `ইউজার স্ট্যাটাস: ${status}` : `User status updated to ${status}`, 'info');
@@ -1113,14 +1205,88 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
+  const deleteUser = (userId: string): { success: boolean; message: string } => {
+    if (currentUser?.role !== 'admin') {
+      showToast(
+        language === 'bn'
+          ? '❌ ইউজার মুছে ফেলার ক্ষমতা শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত!'
+          : '❌ Only administrators can delete users!',
+        'error'
+      );
+      return { success: false, message: 'Unauthorized' };
+    }
+
+    const target = users.find((u) => u.id === userId);
+    if (!target) {
+      showToast(language === 'bn' ? 'ইউজার পাওয়া যায়নি!' : 'User not found!', 'error');
+      return { success: false, message: 'User not found' };
+    }
+
+    if (target.id === 'usr-admin' || (target.role === 'admin' && users.filter((u) => u.role === 'admin').length <= 1)) {
+      showToast(
+        language === 'bn'
+          ? '❌ প্রধান অ্যাডমিন অ্যাকাউন্ট মুছে ফেলা যাবে না!'
+          : '❌ The primary Admin account cannot be deleted!',
+        'error'
+      );
+      return { success: false, message: 'Cannot delete primary admin' };
+    }
+
+    if (currentUser?.id === userId) {
+      showToast(
+        language === 'bn'
+          ? '❌ আপনি বর্তমানে লগইন থাকা নিজস্ব অ্যাকাউন্ট রিমুভ করতে পারবেন না!'
+          : '❌ You cannot delete your currently active account session!',
+        'error'
+      );
+      return { success: false, message: 'Cannot delete active session user' };
+    }
+
+    // Remove user
+    setUsers((prev) => prev.filter((u) => u.id !== userId));
+
+    // Cleanup associated data
+    setAds((prev) => prev.filter((ad) => ad.advertiser_id !== userId));
+    setDeposits((prev) => prev.filter((d) => d.user_id !== userId));
+    setWithdrawals((prev) => prev.filter((w) => w.user_id !== userId));
+    setTransactions((prev) => prev.filter((t) => t.user_id !== userId));
+    setReferrals((prev) => prev.filter((r) => r.referrer_id !== userId && r.referred_user_id !== userId));
+    setAdViews((prev) => prev.filter((v) => v.user_id !== userId));
+
+    soundEffects.playClick();
+    showToast(
+      language === 'bn'
+        ? `🗑️ ইউজার "${target.name}" এর অ্যাকাউন্ট সফলভাবে রিমুভ করা হয়েছে!`
+        : `🗑️ User account "${target.name}" removed successfully!`,
+      'success'
+    );
+    return { success: true, message: 'User deleted successfully' };
+  };
+
   const updateFraudSettings = (settings: Partial<FraudSettings>) => {
     setFraudSettings((prev) => ({ ...prev, ...settings }));
     showToast(language === 'bn' ? 'নিরাপত্তা সেটিংস সেভ করা হয়েছে' : 'Security settings updated', 'success');
   };
 
   const resetAllData = () => {
+    if (currentUser && currentUser.role !== 'admin') {
+      showToast(
+        language === 'bn'
+          ? '❌ ফ্যাক্টরি ডাটা রিসেট করার ক্ষমতা শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত!'
+          : '❌ Factory Data Reset is restricted to Admin only!',
+        'error'
+      );
+      return;
+    }
+
+    try {
+      localStorage.clear();
+    } catch {
+      // ignore
+    }
+
     setUsers(INITIAL_USERS);
-    setCurrentUserId('usr-1');
+    setCurrentUserId('usr-admin');
     setAds(INITIAL_ADS);
     setDeposits(INITIAL_DEPOSITS);
     setWithdrawals(INITIAL_WITHDRAWALS);
@@ -1128,8 +1294,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setReferrals(INITIAL_REFERRALS);
     setAdViews([]);
     setFraudSettings(INITIAL_FRAUD_SETTINGS);
-    localStorage.clear();
-    showToast(language === 'bn' ? 'সব ডাটা রিসেট করা হয়েছে' : 'All data reset to initial demo state', 'info');
+    setActiveTab('admin');
+
+    soundEffects.playSuccess();
+    showToast(
+      language === 'bn'
+        ? '✅ সফলভাবে ফ্যাক্টরি ডাটা রিসেট ও ডিফল্ট ডেমো ডাটা রিস্টোর করা হয়েছে!'
+        : '✅ Successfully restored factory default demo data!',
+      'success'
+    );
   };
 
   const getUserTransactions = useCallback(
@@ -1187,9 +1360,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         requestWithdrawal,
         approveWithdrawal,
         rejectWithdrawal,
+        updateUserProfile,
         updateUserStatus,
         updateUserAvatar,
         adjustUserBalance,
+        deleteUser,
         updateFraudSettings,
         resetAllData,
         showToast,

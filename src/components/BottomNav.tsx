@@ -5,6 +5,7 @@ import {
   PlaySquare,
   Wallet,
   Users,
+  User,
   Megaphone,
   ShieldCheck,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ export const BottomNav: React.FC = () => {
     { id: 'ads', labelBn: 'বিজ্ঞাপন', labelEn: 'Watch & Earn', icon: PlaySquare, badge: activeAdsCount },
     { id: 'wallet', labelBn: 'ওয়ালেট', labelEn: 'Wallet', icon: Wallet },
     { id: 'referrals', labelBn: 'রেফারাল', labelEn: 'Referrals', icon: Users },
+    { id: 'profile', labelBn: 'প্রোফাইল', labelEn: 'Profile', icon: User },
   ];
 
   if (currentUser?.role === 'advertiser' || currentUser?.role === 'admin') {
@@ -42,7 +44,7 @@ export const BottomNav: React.FC = () => {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200/90 py-1.5 px-3 sm:px-6 shadow-lg sm:hidden">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] px-2 sm:px-6 shadow-xl lg:hidden">
       <nav className="max-w-md mx-auto flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;

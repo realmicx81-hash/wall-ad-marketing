@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { PaymentMethod } from '../types';
+import { PaymentGatewayLogo } from './PaymentGatewayLogo';
 import {
   Wallet,
   ArrowUpRight,

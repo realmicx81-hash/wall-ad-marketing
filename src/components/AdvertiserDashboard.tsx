@@ -17,6 +17,7 @@ import {
   BarChart3,
   Layers,
 } from 'lucide-react';
+import { CategoryLogo } from './CategoryBrand';
 
 export const AdvertiserDashboard: React.FC = () => {
   const {
@@ -251,17 +252,20 @@ export const AdvertiserDashboard: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span
-                          className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded ${
+                          className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 ${
                             camp.category === 'YouTube'
                               ? 'bg-red-100 text-red-700'
                               : camp.category === 'Facebook'
                               ? 'bg-blue-100 text-blue-700'
                               : camp.category === 'TikTok'
                               ? 'bg-slate-900 text-white'
-                              : 'bg-pink-100 text-pink-700'
+                              : camp.category === 'Instagram'
+                              ? 'bg-pink-100 text-pink-700'
+                              : 'bg-sky-100 text-sky-800'
                           }`}
                         >
-                          {camp.category}
+                          <CategoryLogo category={camp.category} className="w-3 h-3" />
+                          <span>{camp.category}</span>
                         </span>
                         <span
                           className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
@@ -426,6 +430,7 @@ export const AdvertiserDashboard: React.FC = () => {
                     <option value="Facebook">🔵 {language === 'bn' ? 'ফেসবুক (Facebook)' : 'Facebook'}</option>
                     <option value="TikTok">⚫ {language === 'bn' ? 'টিকটক (TikTok)' : 'TikTok'}</option>
                     <option value="Instagram">🟣 {language === 'bn' ? 'ইনস্টাগ্রাম (Instagram)' : 'Instagram'}</option>
+                    <option value="LinkedIn">🔷 {language === 'bn' ? 'লিংকডইন (LinkedIn)' : 'LinkedIn'}</option>
                   </select>
                 </div>
               </div>

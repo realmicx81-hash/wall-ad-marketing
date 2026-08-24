@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Advertisement } from '../types';
 import { parseVideoUrl, SAMPLE_PROMO_VIDEOS } from '../utils/videoUtils';
+import appLogo from '../assets/logo.jpg';
 import {
   Wallet,
   TrendingUp,
@@ -31,10 +32,17 @@ import {
   Trash2,
   Download,
   Smartphone,
+  Settings,
+  User,
+  Edit2,
+  Copy,
+  Gift,
 } from 'lucide-react';
 import { WatchAdPlayer } from './WatchAdPlayer';
 import { DailyRewardCard } from './DailyRewardCard';
 import { DownloadAppModal } from './DownloadAppModal';
+import { SettingsModal } from './SettingsModal';
+import { CategoryLogo, CategoryBadge, CATEGORIES_LIST } from './CategoryBrand';
 
 const USER_AVATAR_PRESETS = [
   { label: 'Smart Boy', url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80' },
@@ -55,6 +63,7 @@ export const UserDashboard: React.FC = () => {
     activeAdPlaying,
     setActiveAdPlaying,
     promoteUserVideo,
+    updateUserProfile,
     updateUserAvatar,
     showToast,
   } = useApp();
@@ -63,13 +72,15 @@ export const UserDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeViewMode, setActiveViewMode] = useState<'all_ads' | 'my_promotions'>('all_ads');
 
-  // User Profile Picture Edit Modal State
+  // User Profile & Account Edit Modal State
   const [showProfilePicModal, setShowProfilePicModal] = useState<boolean>(false);
+  const [tempName, setTempName] = useState<string>(currentUser?.name || '');
   const [tempAvatarUrl, setTempAvatarUrl] = useState<string>(currentUser?.avatar || '');
   const [avatarUploading, setAvatarUploading] = useState<boolean>(false);
 
   // App Download Modal State
   const [showDownloadAppModal, setShowDownloadAppModal] = useState<boolean>(false);
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
 
   // Promote Video Modal State
   const [showPromoteModal, setShowPromoteModal] = useState<boolean>(false);
@@ -87,7 +98,7 @@ export const UserDashboard: React.FC = () => {
 
   const activeAds = ads.filter((a) => a.status === 'active');
   const userPromotedAds = ads.filter((a) => a.advertiser_id === currentUser.id);
-  const categories: Array<'All' | Advertisement['category']> = ['All', 'YouTube', 'Facebook', 'TikTok', 'Instagram'];
+  const categories = CATEGORIES_LIST;
 
   const displayedAds = activeViewMode === 'my_promotions' ? userPromotedAds : activeAds;
 
@@ -175,30 +186,63 @@ export const UserDashboard: React.FC = () => {
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">
-                  <span>{currentUser.name}</span>
+                  <span className="text-sm sm:text-base font-extrabold">{currentUser.name}</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/20 text-emerald-100">
                     {currentUser.role}
                   </span>
                   <button
+                    id="dash-edit-profile-btn"
                     onClick={() => {
+                      setTempName(currentUser.name);
                       setTempAvatarUrl(currentUser.avatar || '');
                       setShowProfilePicModal(true);
                     }}
-                    className="text-[10px] font-semibold text-emerald-200 hover:text-white bg-black/20 hover:bg-black/40 px-1.5 py-0.5 rounded flex items-center gap-0.5 transition-colors"
+                    className="text-[10px] font-semibold text-emerald-200 hover:text-white bg-black/20 hover:bg-black/40 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                    title={language === 'bn' ? 'প্রোফাইল নাম ও ছবি পরিবর্তন করুন' : 'Edit profile name & photo'}
                   >
-                    <Camera className="w-2.5 h-2.5" />
-                    <span>{language === 'bn' ? 'পিক বদলান' : 'Change Pic'}</span>
+                    <Edit2 className="w-2.5 h-2.5" />
+                    <span>{language === 'bn' ? 'প্রোফাইল সম্পাদন' : 'Edit Profile'}</span>
                   </button>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-200">
-                  {currentUser.phone}
-                </span>
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span className="text-[11px] font-mono text-emerald-200">
+                    {currentUser.phone}
+                  </span>
+                  <span className="text-[10px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.2 rounded font-mono">
+                    ID: {currentUser.id.replace('usr-', '')}
+                  </span>
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigator.clipboard.writeText(currentUser.referral_code);
+                      showToast(language === 'bn' ? 'রেফারাল কোড কপি হয়েছে!' : 'Referral code copied!', 'info');
+                    }}
+                    className="cursor-pointer inline-flex items-center gap-1 bg-black/30 hover:bg-black/50 text-amber-300 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold border border-amber-400/30 transition-colors shadow-xs"
+                    title={language === 'bn' ? 'ক্লিক করে রেফারাল কোড কপি করুন' : 'Click to copy referral code'}
+                  >
+                    <Gift className="w-3 h-3 text-amber-300" />
+                    <span>{language === 'bn' ? 'রেফারাল:' : 'Ref:'} {currentUser.referral_code}</span>
+                    <Copy className="w-2.5 h-2.5 text-white/70" />
+                  </div>
+                </div>
               </div>
             </div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-200 flex items-center gap-1.5 bg-black/20 px-2.5 py-1 rounded-xl">
-              <Wallet className="w-3.5 h-3.5 text-emerald-300" />
-              <span>{language === 'bn' ? 'ব্যালেন্স' : 'Wallet'}</span>
-            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                id="dash-settings-btn"
+                onClick={() => setShowSettingsModal(true)}
+                className="text-xs font-semibold text-emerald-200 hover:text-white flex items-center gap-1 bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-xl transition-colors"
+                title={language === 'bn' ? 'সেটিংস' : 'Settings'}
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-300" />
+                <span className="hidden sm:inline">{language === 'bn' ? 'সেটিংস' : 'Settings'}</span>
+              </button>
+
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-200 flex items-center gap-1.5 bg-black/20 px-2.5 py-1 rounded-xl">
+                <Wallet className="w-3.5 h-3.5 text-emerald-300" />
+                <span>{language === 'bn' ? 'ব্যালেন্স' : 'Wallet'}</span>
+              </span>
+            </div>
           </div>
 
           <div className="mb-4">
@@ -248,33 +292,59 @@ export const UserDashboard: React.FC = () => {
         </div>
 
         {/* Today's Earnings Card */}
-        <div className="rounded-3xl bg-white border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-amber-50/40 to-emerald-50/30 border border-amber-200/80 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+          {/* Subtle decorative glow */}
+          <div className="absolute top-0 right-0 -mt-6 -mr-6 w-24 h-24 bg-amber-400/15 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-400/25 transition-all" />
+          
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                {language === 'bn' ? 'আজকের ইনকাম' : "Today's Earnings"}
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  {language === 'bn' ? 'আজকের ইনকাম' : "Today's Earnings"}
+                </span>
+              </div>
+              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-300/50 text-amber-600 flex items-center justify-center shadow-xs">
+                <Coins className="w-4 h-4 text-amber-600" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900">
-              ৳{currentUser.today_earnings.toFixed(2)}
+
+            <div className="flex items-baseline gap-1.5 my-1">
+              <span className="text-3xl font-black tracking-tight text-slate-900">
+                ৳{currentUser.today_earnings.toFixed(2)}
+              </span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200/60">
+                {language === 'bn' ? 'আজকের আয়' : 'Today'}
+              </span>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-              <span>{language === 'bn' ? 'দৈনিক লিমিট' : 'Daily Cap'}</span>
-              <span className="font-semibold text-slate-700">
-                ৳{currentUser.today_earnings.toFixed(0)} / ৳{fraudSettings.daily_earning_limit}
+          <div className="mt-4 pt-3.5 border-t border-amber-100/80">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="font-semibold text-slate-600 flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5 text-amber-600" />
+                <span>{language === 'bn' ? 'দৈনিক লিমিট' : 'Daily Limit'}</span>
+              </span>
+              <span className="font-extrabold text-slate-800 font-mono text-[13px] bg-white/80 px-2 py-0.5 rounded-md border border-slate-200/80 shadow-2xs">
+                ৳{currentUser.today_earnings.toFixed(0)} <span className="text-slate-400 font-normal">/</span> ৳{fraudSettings.daily_earning_limit || 600}
               </span>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+
+            {/* Progress Bar with animated gradient */}
+            <div className="relative w-full bg-slate-100 rounded-full h-2.5 overflow-hidden p-0.5 border border-slate-200/60">
               <div
-                className="bg-amber-500 h-full rounded-full transition-all duration-300"
+                className="bg-gradient-to-r from-amber-500 via-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500 shadow-xs"
                 style={{ width: `${dailyProgress}%` }}
               />
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1.5">
+              <span>{dailyProgress}% {language === 'bn' ? 'অর্জিত' : 'completed'}</span>
+              <span className="text-emerald-700 font-medium">
+                {language === 'bn' 
+                  ? `বাকি: ৳${Math.max(0, (fraudSettings.daily_earning_limit || 600) - currentUser.today_earnings).toFixed(0)}`
+                  : `Remaining: ৳${Math.max(0, (fraudSettings.daily_earning_limit || 600) - currentUser.today_earnings).toFixed(0)}`}
+              </span>
             </div>
           </div>
         </div>
@@ -439,31 +509,41 @@ export const UserDashboard: React.FC = () => {
         </div>
 
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat;
             return (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 ${
                   isSelected
                     ? cat === 'YouTube'
-                      ? 'bg-red-600 text-white shadow-sm shadow-red-600/20'
+                      ? 'bg-red-600 text-white shadow-sm shadow-red-600/30 ring-2 ring-red-300'
                       : cat === 'Facebook'
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+                      ? 'bg-[#1877F2] text-white shadow-sm shadow-blue-600/30 ring-2 ring-blue-300'
                       : cat === 'TikTok'
-                      ? 'bg-slate-950 text-white shadow-sm'
+                      ? 'bg-slate-950 text-white shadow-sm ring-2 ring-slate-400'
                       : cat === 'Instagram'
-                      ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white shadow-sm'
-                      : 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                      ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white shadow-sm ring-2 ring-pink-300'
+                      : cat === 'LinkedIn'
+                      ? 'bg-[#0A66C2] text-white shadow-sm shadow-sky-600/30 ring-2 ring-sky-300'
+                      : 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-300'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs'
                 }`}
               >
-                {cat === 'YouTube' && <span className="w-2 h-2 rounded-full bg-red-400" />}
-                {cat === 'Facebook' && <span className="w-2 h-2 rounded-full bg-blue-400" />}
-                {cat === 'TikTok' && <span className="w-2 h-2 rounded-full bg-slate-900" />}
-                {cat === 'Instagram' && <span className="w-2 h-2 rounded-full bg-pink-500" />}
+                <CategoryLogo
+                  category={cat}
+                  className={`w-3.5 h-3.5 ${
+                    isSelected
+                      ? cat === 'All'
+                        ? 'text-white'
+                        : cat === 'TikTok'
+                        ? 'text-white'
+                        : '!text-white'
+                      : ''
+                  }`}
+                />
                 <span>
                   {cat === 'All'
                     ? language === 'bn'
@@ -481,9 +561,13 @@ export const UserDashboard: React.FC = () => {
                     ? language === 'bn'
                       ? 'টিকটক'
                       : 'TikTok'
+                    : cat === 'Instagram'
+                    ? language === 'bn'
+                      ? 'ইনস্টাগ্রাম'
+                      : 'Instagram'
                     : language === 'bn'
-                    ? 'ইনস্টাগ্রাম'
-                    : 'Instagram'}
+                    ? 'লিংকডইন'
+                    : 'LinkedIn'}
                 </span>
               </button>
             );
@@ -547,16 +631,19 @@ export const UserDashboard: React.FC = () => {
                 {/* Top badges */}
                 <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1">
                   <span
-                    className={`px-2.5 py-0.5 rounded-lg text-[10.5px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1 ${
+                    className={`px-2.5 py-0.5 rounded-lg text-[10.5px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1.5 ${
                       ad.category === 'YouTube'
                         ? 'bg-red-600 text-white'
                         : ad.category === 'Facebook'
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#1877F2] text-white'
                         : ad.category === 'TikTok'
                         ? 'bg-slate-950 text-white border border-slate-700'
-                        : 'bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white'
+                        : ad.category === 'Instagram'
+                        ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white'
+                        : 'bg-[#0A66C2] text-white'
                     }`}
                   >
+                    <CategoryLogo category={ad.category} className="w-3.5 h-3.5 !text-white" />
                     <span>{ad.category}</span>
                   </span>
                   <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs shadow-md">
@@ -765,6 +852,7 @@ export const UserDashboard: React.FC = () => {
                     <option value="Facebook">🔵 {language === 'bn' ? 'ফেসবুক (Facebook)' : 'Facebook'}</option>
                     <option value="TikTok">⚫ {language === 'bn' ? 'টিকটক (TikTok)' : 'TikTok'}</option>
                     <option value="Instagram">🟣 {language === 'bn' ? 'ইনস্টাগ্রাম (Instagram)' : 'Instagram'}</option>
+                    <option value="LinkedIn">🔷 {language === 'bn' ? 'লিংকডইন (LinkedIn)' : 'LinkedIn'}</option>
                   </select>
                 </div>
               </div>
@@ -921,20 +1009,22 @@ export const UserDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* USER PROFILE PICTURE / AVATAR MODAL */}
+      {/* USER PROFILE & ACCOUNT MODAL */}
       {showProfilePicModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150 space-y-4 my-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
-                  <Camera className="w-5 h-5" />
+                  <User className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-900 text-base">
-                    {language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Update Profile Picture'}
+                    {language === 'bn' ? 'প্রোফাইল ও একাউন্ট তথ্য' : 'Edit Profile & Account'}
                   </h4>
-                  <p className="text-xs text-slate-500">{currentUser.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {language === 'bn' ? 'আপনার নাম ও প্রোফাইল ছবি আপডেট করুন' : 'Update your name and profile picture'}
+                  </p>
                 </div>
               </div>
               <button
@@ -945,6 +1035,66 @@ export const UserDashboard: React.FC = () => {
               </button>
             </div>
 
+            {/* Profile Name Edit Field */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-800">
+                {language === 'bn' ? 'আপনার পূর্ণ নাম (Full Name):' : 'Your Full Name:'}
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Tanvir Ahmed"
+                  value={tempName}
+                  onChange={(e) => setTempName(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Phone & Role Info & Referral with App Logo */}
+            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-slate-400 block">{language === 'bn' ? 'রেজিস্ট্রেশন নম্বর' : 'Phone'}</span>
+                  <span className="font-mono font-bold text-slate-800">{currentUser.phone}</span>
+                </div>
+                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">
+                  {currentUser.role}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full overflow-hidden border border-amber-400 bg-black shrink-0 flex items-center justify-center">
+                    <img
+                      src={fraudSettings.app_logo_url || appLogo}
+                      alt="Logo"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = appLogo;
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">{language === 'bn' ? 'অফিসিয়াল রেফারাল কোড' : 'Referral Code'}</span>
+                    <span className="font-mono font-bold text-emerald-700">{currentUser.referral_code}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(currentUser.referral_code);
+                    showToast(language === 'bn' ? 'রেফারাল কোড কপি হয়েছে!' : 'Referral code copied!', 'info');
+                  }}
+                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10.5px] font-bold flex items-center gap-1 shadow-xs transition-all active:scale-95"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{language === 'bn' ? 'কপি' : 'Copy'}</span>
+                </button>
+              </div>
+            </div>
+
             {/* Live Preview */}
             <div className="flex items-center gap-3.5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
               <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-emerald-500 bg-white shadow-sm shrink-0 flex items-center justify-center">
@@ -952,18 +1102,18 @@ export const UserDashboard: React.FC = () => {
                   <img src={tempAvatarUrl} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-2xl font-extrabold text-slate-600">
-                    {currentUser.name.charAt(0) || 'U'}
+                    {tempName.trim().charAt(0) || currentUser.name.charAt(0) || 'U'}
                   </span>
                 )}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800">
-                  {language === 'bn' ? 'বর্তমান প্রিভিউ' : 'Live Preview'}
+                <div className="text-xs font-bold text-slate-800 truncate">
+                  {tempName.trim() || currentUser.name}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
                   {tempAvatarUrl
                     ? language === 'bn' ? 'ছবি সিলেক্ট হয়েছে' : 'Picture selected'
-                    : language === 'bn' ? 'কোনো ছবি নেই' : 'No photo'}
+                    : language === 'bn' ? 'ডিফল্ট লেটার অ্যাভাটার' : 'Default initial avatar'}
                 </div>
                 {tempAvatarUrl && (
                   <button
@@ -1068,15 +1218,23 @@ export const UserDashboard: React.FC = () => {
                 {language === 'bn' ? 'বাতিল' : 'Cancel'}
               </button>
               <button
+                id="save-profile-btn"
                 type="button"
                 onClick={() => {
-                  updateUserAvatar(currentUser.id, tempAvatarUrl.trim());
+                  if (!tempName.trim()) {
+                    showToast(language === 'bn' ? 'দয়া করে নাম লিখুন' : 'Please enter your name', 'error');
+                    return;
+                  }
+                  updateUserProfile(currentUser.id, {
+                    name: tempName.trim(),
+                    avatar: tempAvatarUrl.trim(),
+                  });
                   setShowProfilePicModal(false);
                 }}
                 className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5 transition-all active:scale-95"
               >
                 <Check className="w-3.5 h-3.5 text-white" />
-                <span>{language === 'bn' ? 'ছবি সেভ করুন' : 'Save Picture'}</span>
+                <span>{language === 'bn' ? 'তথ্য সেভ করুন' : 'Save Profile'}</span>
               </button>
             </div>
           </div>
@@ -1087,6 +1245,12 @@ export const UserDashboard: React.FC = () => {
       <DownloadAppModal
         isOpen={showDownloadAppModal}
         onClose={() => setShowDownloadAppModal(false)}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={showSettingsModal}
+        onClose={() => setShowSettingsModal(false)}
       />
     </div>
   );

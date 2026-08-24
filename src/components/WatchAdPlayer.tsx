@@ -17,6 +17,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { CategoryLogo } from './CategoryBrand';
 
 interface WatchAdPlayerProps {
   ad: Advertisement;
@@ -139,17 +140,20 @@ export const WatchAdPlayer: React.FC<WatchAdPlayerProps> = ({ ad, onClose }) => 
         <div className="p-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 truncate">
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider border ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider border flex items-center gap-1.5 ${
                 ad.category === 'YouTube'
                   ? 'bg-red-500/20 text-red-400 border-red-500/30'
                   : ad.category === 'Facebook'
                   ? 'bg-blue-500/20 text-blue-400 border-blue-500/30'
                   : ad.category === 'TikTok'
                   ? 'bg-slate-800 text-white border-slate-700'
-                  : 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+                  : ad.category === 'Instagram'
+                  ? 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+                  : 'bg-sky-500/20 text-sky-300 border-sky-500/30'
               }`}
             >
-              {ad.category}
+              <CategoryLogo category={ad.category} className="w-3.5 h-3.5" />
+              <span>{ad.category}</span>
             </span>
             <h3 className="font-bold text-sm sm:text-base text-slate-100 truncate">
               {ad.title}
@@ -179,6 +183,14 @@ export const WatchAdPlayer: React.FC<WatchAdPlayerProps> = ({ ad, onClose }) => 
         <div className="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
           {/* YouTube Embed Player */}
           {parsedVideo.type === 'youtube' ? (
+            <iframe
+              src={parsedVideo.embedUrl}
+              title={ad.title}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : parsedVideo.type === 'facebook' ? (
             <iframe
               src={parsedVideo.embedUrl}
               title={ad.title}

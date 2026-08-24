@@ -3,7 +3,7 @@
  */
 
 export interface ParsedVideo {
-  type: 'youtube' | 'vimeo' | 'mp4' | 'direct';
+  type: 'youtube' | 'vimeo' | 'facebook' | 'mp4' | 'direct';
   embedUrl: string;
   directUrl: string;
   videoId?: string;
@@ -31,9 +31,26 @@ export function parseVideoUrl(url: string): ParsedVideo {
     return {
       type: 'youtube',
       videoId,
-      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1&origin=${window.location.origin}`,
+      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`,
       directUrl: cleanUrl,
       autoThumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    };
+  }
+
+  // Facebook video & reels detection
+  if (
+    cleanUrl.includes('facebook.com') ||
+    cleanUrl.includes('fb.watch') ||
+    cleanUrl.includes('fb.gg')
+  ) {
+    return {
+      type: 'facebook',
+      embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
+        cleanUrl
+      )}&show_text=0&autoplay=1`,
+      directUrl: cleanUrl,
+      autoThumbnail:
+        'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop&q=80',
     };
   }
 
@@ -93,5 +110,13 @@ export const SAMPLE_PROMO_VIDEOS = [
     category: 'Instagram' as const,
     duration: 15,
     tag: 'Instagram Reel',
+  },
+  {
+    title: 'LinkedIn Corporate & B2B Brand Video',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    thumbnail: 'https://images.unsplash.com/photo-1616469829941-c7200edec809?w=600&auto=format&fit=crop&q=80',
+    category: 'LinkedIn' as const,
+    duration: 20,
+    tag: 'LinkedIn B2B',
   },
 ];
